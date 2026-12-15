@@ -1,8 +1,9 @@
 from ._ikdh import (
-    DHTable, JointLimits, Solver, Robot,
-    forward_kin, pose_from_xyzrpw, fk_error,
+    DHTable, JointLimits, Robot,
+    pose_from_xyzrpw, error,
     load_robot as _load_robot,
 )
+from .visualizer import Visualizer
 import os as _os
 
 def robots_dir():

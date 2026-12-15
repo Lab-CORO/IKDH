@@ -86,7 +86,7 @@ inline Transform poseFromXYZRPW(double x_mm, double y_mm, double z_mm,
 }
 
 // Σ(A_ij − B_ij)² over all 16 elements.
-inline double fkError(const Transform& A, const Transform& B)
+inline double error(const Transform& A, const Transform& B)
 {
     double e = 0;
     for (int k = 0; k < 16; ++k) { double d = A[k]-B[k]; e += d*d; }

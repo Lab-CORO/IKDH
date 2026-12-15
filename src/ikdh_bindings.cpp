@@ -136,14 +136,14 @@ PYBIND11_MODULE(_ikdh, m)
         .def("solve",
             [](const Solver& solver,
                py::array_t<double, py::array::c_style | py::array::forcecast> ee,
-               bool expand_wraps,
+               bool all_turns,
                int n_seeds) {
-                auto sols = solver.solve(numpyToTransform(ee), expand_wraps, n_seeds);
+                auto sols = solver.solve(numpyToTransform(ee), all_turns, n_seeds);
                 return jointConfigsToList(sols);
             },
-            py::arg("ee"), py::arg("expand_wraps") = false, py::arg("n_seeds") = 64,
+            py::arg("ee"), py::arg("all_turns") = false, py::arg("n_seeds") = 64,
             "Return all IK solutions for a 4x4 end-effector transform (numpy array).\n"
-            "Each solution is a (6,) array in degrees. If expand_wraps=True, also\n"
+            "Each solution is a (6,) array in degrees. If all_turns=True, also\n"
             "includes ±360° equivalents within joint limits. n_seeds sets how many\n"
             "Halton quasi-random seeds cover the joint-space cube before Newton\n"
             "refinement; higher values trade speed for a better chance of finding\n"
@@ -167,18 +167,6 @@ PYBIND11_MODULE(_ikdh, m)
             "otherwise an empty list. ~100x faster than solve()  -  use for path planning.");
 
     // Free functions
-    m.def("forward_kin",
-        [](const DHTable& dh, py::array_t<double, py::array::c_style | py::array::forcecast> q) {
-            if (q.size() != 6)
-                throw std::runtime_error("Expected 6 joint values");
-            JointConfig jc;
-            const double* data = q.data();
-            for (int i = 0; i < 6; ++i) jc[i] = data[i];
-            return transformToNumpy(forwardKin(dh, jc));
-        },
-        py::arg("dh"), py::arg("q"),
-        "Forward kinematics. q in degrees. Returns a (4, 4) numpy array.");
-
     m.def("pose_from_xyzrpw",
         [](double x_mm, double y_mm, double z_mm,
            double rx_deg, double ry_deg, double rz_deg) {
@@ -188,12 +176,12 @@ PYBIND11_MODULE(_ikdh, m)
         py::arg("rx_deg"), py::arg("ry_deg"), py::arg("rz_deg"),
         "Build a (4, 4) transform from a RoboDK pose (mm, degrees, Rz·Ry·Rx).");
 
-    m.def("fk_error",
-        [](py::array_t<double, py::array::c_style | py::array::forcecast> A,
-           py::array_t<double, py::array::c_style | py::array::forcecast> B) {
-            return fkError(numpyToTransform(A), numpyToTransform(B));
+    m.def("error",
+        [](py::array_t<double, py::array::c_style | py::array::forcecast> pose_a,
+           py::array_t<double, py::array::c_style | py::array::forcecast> pose_b) {
+            return error(numpyToTransform(pose_a), numpyToTransform(pose_b));
         },
-        py::arg("A"), py::arg("B"),
+        py::arg("pose_a"), py::arg("pose_b"),
         "Σ(A_ij − B_ij)² over all 16 elements of two 4×4 transforms.");
 
     // Robot  -  central object built around a DH table: FK, IK, Jacobian /
@@ -208,6 +196,18 @@ PYBIND11_MODULE(_ikdh, m)
             py::arg("a"), py::arg("d"), py::arg("alpha"), py::arg("theta"),
             py::arg("limits") = JointLimits{},
             "Set the DH parameters (a/d in metres, alpha/theta in radians) and joint limits (degrees).")
+        .def("define_dh",
+            [](Robot& r, std::vector<double> a, std::vector<double> d,
+               std::vector<double> alpha, std::vector<double> theta,
+               std::vector<std::pair<double,double>> limits) {
+                if (limits.size() != 6)
+                    throw std::runtime_error("limits must have exactly 6 (lo, hi) pairs");
+                JointLimits jl;
+                for (int i = 0; i < 6; ++i) { jl.lo[i] = limits[i].first; jl.hi[i] = limits[i].second; }
+                r.defineDH(vecToArray6(a), vecToArray6(d), vecToArray6(alpha), vecToArray6(theta), jl);
+            },
+            py::arg("a"), py::arg("d"), py::arg("alpha"), py::arg("theta"), py::arg("limits"),
+            "Set DH parameters with limits as a list of 6 (lo, hi) tuples in degrees.")
         .def_static("load_yaml", &Robot::loadYAML, py::arg("yaml_path"),
             "Load DH parameters and joint limits from a robot YAML file.")
         .def("forward_kinematics",
@@ -217,10 +217,10 @@ PYBIND11_MODULE(_ikdh, m)
             py::arg("q"), "Forward kinematics. q in degrees. Returns a (4, 4) numpy array.")
         .def("inverse_kinematics",
             [](const Robot& r, py::array_t<double, py::array::c_style | py::array::forcecast> pose,
-               int n_seeds, bool expand_wraps) {
-                return jointConfigsToList(r.inverseKinematics(numpyToTransform(pose), n_seeds, expand_wraps));
+               int n_seeds, bool all_turns) {
+                return jointConfigsToList(r.inverseKinematics(numpyToTransform(pose), n_seeds, all_turns));
             },
-            py::arg("pose"), py::arg("n_seeds") = 64, py::arg("expand_wraps") = false,
+            py::arg("pose"), py::arg("n_seeds") = 64, py::arg("all_turns") = false,
             "All IK solutions for a 4x4 end-effector pose (numpy array). n_seeds sets how "
             "many Halton seeds cover the joint-space cube before Newton refinement.")
         .def("jacobian",
@@ -230,17 +230,30 @@ PYBIND11_MODULE(_ikdh, m)
             py::arg("q"),
             "Geometric Jacobian at q (degrees). Returns a (6, 6) numpy array, rows "
             "vx,vy,vz,wx,wy,wz and columns joints.")
-        .def("jacobian_determinant",
-            [](const Robot& r, py::array_t<double, py::array::c_style | py::array::forcecast> q) {
-                return r.jacobianDeterminant(numpyToJointConfig(q));
-            },
-            py::arg("q"), "Determinant of the geometric Jacobian at q (degrees).")
         .def("manipulability",
-            [](const Robot& r, py::array_t<double, py::array::c_style | py::array::forcecast> q) {
-                return r.manipulability(numpyToJointConfig(q));
+            [](const Robot& r, py::array_t<double, py::array::c_style | py::array::forcecast> J_arr) {
+                if (J_arr.ndim() != 2 || J_arr.shape(0) != 6 || J_arr.shape(1) != 6)
+                    throw std::runtime_error("manipulability: expected a (6, 6) numpy array");
+                Matrix6 J{};
+                const double* data = J_arr.data();
+                for (int r = 0; r < 6; ++r)
+                    for (int c = 0; c < 6; ++c)
+                        J[r][c] = data[r*6 + c];
+                return r.manipulability(J);
             },
-            py::arg("q"), "Yoshikawa manipulability sqrt(det(J * J^T)) at q (degrees).")
-        .def("move_l",
+            py::arg("J"), "Yoshikawa manipulability sqrt(det(J * J^T)). Pass the (6, 6) Jacobian from robot.jacobian(q).")
+        .def("screw_jacobian",
+            [](const Robot& r,
+               py::array_t<double, py::array::c_style | py::array::forcecast> q,
+               int frame) {
+                return matrix6ToNumpy(r.screwJacobian(numpyToJointConfig(q), frame));
+            },
+            py::arg("q"), py::arg("frame") = 6,
+            "Screw Jacobian J_F expressed in DH frame F (0=base, 6=EE). "
+            "Returns (6, 6) numpy array, rows vx,vy,vz,wx,wy,wz. "
+            "frame=6 gives the body Jacobian (EE frame). "
+            "Computed as J_F = Ad(T_{0F}^{-1}) * J_s.")
+        .def("moveL",
             [](const Robot& r,
                py::array_t<double, py::array::c_style | py::array::forcecast> pose_a,
                py::array_t<double, py::array::c_style | py::array::forcecast> pose_b,
@@ -254,7 +267,7 @@ PYBIND11_MODULE(_ikdh, m)
             "steps, n_points waypoints including both ends, starting from joint config q0. "
             "Stops early (returning what was found so far) if a step's error grows too "
             "large or leaves the joint limits.")
-        .def("move_j",
+        .def("moveJ",
             [](const Robot& r,
                py::array_t<double, py::array::c_style | py::array::forcecast> q_a,
                py::array_t<double, py::array::c_style | py::array::forcecast> q_b,

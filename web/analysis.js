@@ -2,7 +2,7 @@
 
 // Module state
 let _frames      = null;   // last FK frames (7 × Float64Array 16)
-let _Jspatial    = null;   // spatial (base-frame) Jacobian 6×6
+let _Jspatial    = null;   // current geometric Jacobian 6×6
 let _transData   = null;   // { sigmas, vecs } from spatial J  -  used for 3D ellipsoid
 let _rotData     = null;
 let _showTransEl  = false;
@@ -34,6 +34,7 @@ function clearAnalysisState() {
 function cross3(a, b) {
   return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
 }
+
 
 // Evaluate the symbolic Jacobian rows from YAML at joint angles q (radians).
 // Shorthand: s1=sin(q1), c1=cos(q1), ..., sin/cos are Math.sin/cos.
@@ -135,7 +136,7 @@ function _renderJacobianTable(J) {
     rl.map(r => `<span>${r}</span>`).join('');
   document.getElementById('jac-table').innerHTML =
     `<tbody>${J.map(row =>
-      `<tr>${row.map(v=>`<td>${v.toFixed(3)}</td>`).join('')}</tr>`
+      `<tr>${row.map(v=>`<td>${(Math.abs(v)<5e-4?0:v).toFixed(3)}</td>`).join('')}</tr>`
     ).join('')}</tbody>`;
 }
 
@@ -248,7 +249,10 @@ function computeAndDisplayJacobian(q_deg) {
   if (!currentDH) return;
   _frames   = forwardKin(currentDH, q_deg);
   const q_rad = q_deg.map(v => v * Math.PI / 180);
-  _Jspatial = currentJacRows ? evalJacobian(currentJacRows, q_rad) : numericalJacobian(currentDH, q_rad);
+
+  _Jspatial = (typeof currentJacRows !== 'undefined' && currentJacRows)
+    ? evalJacobian(currentJacRows, q_rad)
+    : numericalJacobian(currentDH, q_rad);
 
   const tv = eig3sym(aat3([_Jspatial[0],_Jspatial[1],_Jspatial[2]]));
   const rv = eig3sym(aat3([_Jspatial[3],_Jspatial[4],_Jspatial[5]]));

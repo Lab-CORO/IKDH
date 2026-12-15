@@ -8,3 +8,4 @@ dist/
 *.robot
 *.pkl
 .DS_Store
+/src/ikdh/robots

@@ -21,27 +21,31 @@ h2 { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transfor
 select { width: 100%; padding: 5px 7px; font-size: 0.88rem; border: 1px solid #ccc; border-radius: 4px; }
 .robot-bar { display: flex; gap: 24px; align-items: center; }
 .robot-bar select { flex: 1; min-width: 0; width: auto; padding: 6px 7px; }
-#load-btn, #tool-btn { width: 74px; text-align: center; padding: 8px 0; font-size: 0.88rem; border: none; border-radius: 4px; background: #1a73e8; color: #fff; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+#load-btn, #tool-btn { width: 90px; text-align: center; padding: 8px 0; font-size: 0.88rem; border: none; border-radius: 4px; background: #1a73e8; color: #fff; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
 #load-btn:hover, #tool-btn:hover { background: #1558b0; }
 #tool-btn.active { background: #d93025; }
 #tool-btn.active:hover { background: #b3261e; }
 
-/* DH table */
-.dh-wrap { overflow-x: auto; margin-top: 12px; width: calc(100% - 74px - 24px); }
-table.dh { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
-table.dh th { background: #f3f4f6; padding: 4px 3px; text-align: center; border: 1px solid #ddd; font-size: 0.7rem; white-space: nowrap; }
-table.dh td:not(.jn) .cw { display: flex; align-items: center; }
+/* DH table + limits table */
+.dh-lim-row { display: flex; gap: 24px; margin-top: 12px; }
+.dh-wrap  { overflow-x: auto; flex: 1; min-width: 0; }
+.lim-wrap { overflow-x: auto; width: 90px; flex-shrink: 0; }
+table.dh, table.lim { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+table.dh th, table.lim th { background: #f3f4f6; padding: 4px 3px; text-align: center; border: 1px solid #ddd; font-size: 0.7rem; white-space: nowrap; }
+table.dh td:not(.jn) .cw, table.lim td:not(.jn) .cw { display: flex; align-items: center; }
 .cell-unit { font-size: 0.6rem; color: #bbb; flex-shrink: 0; padding: 0 3px 0 2px; white-space: nowrap; }
-table.dh td { border: 1px solid #e4e4e4; padding: 1px; }
-table.dh td.jn { text-align: center; padding: 3px 5px; color: #999; background: #fafafa; font-size: 0.76rem; min-width: 22px; }
-table.dh input {
+table.dh td, table.lim td { border: 1px solid #e4e4e4; padding: 1px; }
+table.dh td.jn, table.lim td.jn { text-align: center; padding: 3px 5px; color: #999; background: #fafafa; font-size: 0.76rem; min-width: 22px; }
+table.dh input, table.lim input {
   width: 100%; padding: 3px 4px; font-size: 0.76rem;
   border: none; background: transparent; text-align: right;
-  -moz-appearance: textfield;
+  -moz-appearance: textfield; box-sizing: border-box;
 }
 table.dh input::-webkit-inner-spin-button,
-table.dh input::-webkit-outer-spin-button { -webkit-appearance: none; }
-table.dh input:focus { outline: 1px solid #4a90e8; background: #fff; border-radius: 2px; }
+table.dh input::-webkit-outer-spin-button,
+table.lim input::-webkit-inner-spin-button,
+table.lim input::-webkit-outer-spin-button { -webkit-appearance: none; }
+table.dh input:focus, table.lim input:focus { outline: 1px solid #4a90e8; background: #fff; border-radius: 2px; }
 
 /* Pose inputs */
 .pose-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px 16px; }
@@ -52,7 +56,7 @@ table.dh input:focus { outline: 1px solid #4a90e8; background: #fff; border-radi
 .field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .field .unit { font-size: 0.7rem; color: #aaa; width: 16px; flex-shrink: 0; }
 
-#btn { padding: 8px 18px; font-size: 0.88rem; background: #1a73e8; color: #fff; border: none; border-radius: 4px; cursor: pointer; flex-shrink: 0; }
+#btn { width: 90px; text-align: center; padding: 8px 0; font-size: 0.88rem; background: #1a73e8; color: #fff; border: none; border-radius: 4px; cursor: pointer; flex-shrink: 0; }
 .target-bar { display: flex; align-items: flex-start; gap: 24px; }
 .target-bar .pose-grid { flex: 1; min-width: 0; }
 #panel-solver { padding-top: 0; }
@@ -184,19 +188,32 @@ canvas#cv { display: block; width: 100%; height: 100%; background: #f2f2f2; }
     <input type="file" id="load-file" accept=".robot" style="display:none">
   </div>
 
-  <div class="dh-wrap">
-    <table class="dh">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>θ₀</th>
-          <th>d</th>
-          <th>a</th>
-          <th>α</th>
-        </tr>
-      </thead>
-      <tbody id="dh-body"></tbody>
-    </table>
+  <div class="dh-lim-row">
+    <div class="dh-wrap">
+      <table class="dh">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>θ₀</th>
+            <th>d</th>
+            <th>a</th>
+            <th>α</th>
+          </tr>
+        </thead>
+        <tbody id="dh-body"></tbody>
+      </table>
+    </div>
+    <div class="lim-wrap">
+      <table class="lim">
+        <thead>
+          <tr>
+            <th>lo °</th>
+            <th>hi °</th>
+          </tr>
+        </thead>
+        <tbody id="lim-body"></tbody>
+      </table>
+    </div>
   </div>
 
   <h2>Tool</h2>
@@ -217,6 +234,7 @@ canvas#cv { display: block; width: 100%; height: 100%; background: #f2f2f2; }
     <label><input type="checkbox" id="show-joints"> Joints</label>
     <label><input type="checkbox" id="show-bg" checked> Grids</label>
     <label><input type="checkbox" id="show-ee"> End-effector</label>
+    <span id="ws-dot" style="display:none;align-items:center;gap:5px;margin-left:6px;font-size:12px;color:var(--fg2)"><span id="ws-dot-led" style="width:9px;height:9px;border-radius:50%;background:#f44336;flex-shrink:0"></span>Python</span>
   </div>
 
   <div class="tabs">
@@ -229,9 +247,9 @@ canvas#cv { display: block; width: 100%; height: 100%; background: #f2f2f2; }
     <h2>Target pose</h2>
     <div class="target-bar">
       <div class="pose-grid">
-        <div class="field"><label>X</label><input type="number" id="px" value="500" step="10"><span class="unit">mm</span></div>
-        <div class="field"><label>Y</label><input type="number" id="py" value="0"   step="10"><span class="unit">mm</span></div>
-        <div class="field"><label>Z</label><input type="number" id="pz" value="500" step="10"><span class="unit">mm</span></div>
+        <div class="field"><label>X</label><input type="number" id="px" value="200" step="10"><span class="unit">mm</span></div>
+        <div class="field"><label>Y</label><input type="number" id="py" value="150" step="10"><span class="unit">mm</span></div>
+        <div class="field"><label>Z</label><input type="number" id="pz" value="745" step="10"><span class="unit">mm</span></div>
         <div class="field"><label>Rx</label><input type="number" id="rx" value="0"   step="1"><span class="unit">°</span></div>
         <div class="field"><label>Ry</label><input type="number" id="ry" value="90"  step="1"><span class="unit">°</span></div>
         <div class="field"><label>Rz</label><input type="number" id="rz" value="0"   step="1"><span class="unit">°</span></div>
@@ -299,6 +317,7 @@ canvas#cv { display: block; width: 100%; height: 100%; background: #f2f2f2; }
 <div id="right">
   <div id="canvas-wrap">
     <canvas id="cv"></canvas>
+    <canvas id="dim-cv" style="position:absolute;top:0;left:0;pointer-events:none;"></canvas>
     <div id="hint">drag to orbit · scroll to zoom</div>
     <div id="grid-label"></div>
   </div>
@@ -1534,10 +1553,10 @@ function parseRobotYaml(text, displayName) {
   for (const raw of lines) {
     const t = raw.trim();
     if (!t || t.startsWith('#')) continue;
-    if (t === 'dh:')       { section = 'dh';  continue; }
-    if (t === 'limits:')   { section = 'lim'; continue; }
-    if (t === 'jacobian:') { section = 'jac'; continue; }
-    if (t === 'rows:')     continue;
+    if (t === 'dh:')            { section = 'dh';      continue; }
+    if (t === 'limits:')        { section = 'lim';     continue; }
+    if (t === 'jacobian:')      { section = 'jac';     continue; }
+    if (t === 'rows:')          continue;
     if (section === 'dh') {
       if (t.startsWith('a:')     && t.includes('[')) a     = _parseArr(t.slice(2));
       if (t.startsWith('d:')     && t.includes('[')) d     = _parseArr(t.slice(2));
@@ -1575,7 +1594,7 @@ async function loadRobotFromCatalog(entry) {
 
 // State
 let currentDH      = null;   // {a,d,alpha,theta,lo,hi}  -  internal units
-let currentJacRows = null;   // symbolic Jacobian rows from YAML
+let currentJacRows     = null;   // symbolic geometric Jacobian rows from YAML
 let currentQ       = [0,0,0,0,0,0];
 let robotReach     = 0.3;    // fixed per robot, computed at load time
 let solutions      = [];
@@ -1586,6 +1605,8 @@ let _speedJ        = 60;     // MoveJ joint speed   deg/s
 let _showEE        = false;  // end-effector frame + path enabled
 let _eePathPoints  = [];     // THREE.Vector3 waypoints
 let _eePathLine    = null;   // THREE.Line in scene (not robotGroup)
+let _tcpClickables = [];     // meshes used for TCP raycasting
+let _dimVisible    = false;
 
 // Build DH table rows
 const dhBody = document.getElementById('dh-body');
@@ -1599,6 +1620,16 @@ for (let i = 0; i < 6; i++) {
   dhBody.appendChild(tr);
 }
 
+// Build limits table rows
+const limBody = document.getElementById('lim-body');
+for (let i = 0; i < 6; i++) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = ['lo','hi'].map(f =>
+    `<td><input type="number" data-j="${i}" data-lf="${f}" step="1" autocomplete="off"></td>`
+  ).join('');
+  limBody.appendChild(tr);
+}
+
 function populateTable(r) {
   document.querySelectorAll('#dh-body input').forEach(inp => {
     const j = +inp.dataset.j, f = inp.dataset.f;
@@ -1607,16 +1638,28 @@ function populateTable(r) {
   });
 }
 
-const FULL_RANGE = Array(6).fill(-360);
+function populateLimitsTable(r) {
+  document.querySelectorAll('#lim-body input').forEach(inp => {
+    const j = +inp.dataset.j, f = inp.dataset.lf;
+    inp.value = +(r[f][j]).toFixed(0);
+  });
+}
+
+const FULL_RANGE    = Array(6).fill(-360);
 const FULL_RANGE_HI = Array(6).fill(360);
 
 function readTableToDH() {
-  const dh = { a:[], d:[], alpha:[], theta:[], lo: FULL_RANGE, hi: FULL_RANGE_HI };
+  const dh = { a:[], d:[], alpha:[], theta:[], lo:[], hi:[] };
   document.querySelectorAll('#dh-body input').forEach(inp => {
     const j = +inp.dataset.j, f = inp.dataset.f;
     const v = parseFloat(inp.value) || 0;
     dh[f][j] = (f === 'alpha' || f === 'theta') ? v * D2R : v * 1e-3;
   });
+  document.querySelectorAll('#lim-body input').forEach(inp => {
+    const j = +inp.dataset.j, f = inp.dataset.lf;
+    dh[f][j] = parseFloat(inp.value) || 0;
+  });
+  if (!dh.lo.length) { dh.lo = FULL_RANGE; dh.hi = FULL_RANGE_HI; }
   return dh;
 }
 
@@ -1633,6 +1676,11 @@ robotSel.addEventListener('change', () => loadRobotFromCatalog(ROBOTS[+robotSel.
 dhBody.addEventListener('input', () => {
   currentDH = readTableToDH();
   updateScene(currentQ);
+  syncWASM();
+  clearResults();
+});
+limBody.addEventListener('input', () => {
+  currentDH = readTableToDH();
   syncWASM();
   clearResults();
 });
@@ -1657,6 +1705,7 @@ function numericalJacobian(dh, q_rad) {
   }
   return J;
 }
+
 
 // FK - mirrors the C++ dhMatrix / forwardKin exactly
 function mul4(A, B) {
@@ -1862,6 +1911,7 @@ function _addEEPoint(q_deg) {
 function updateScene(q_deg) {
   if (!currentDH) return;
   currentQ = q_deg;
+  if (typeof _setTCPSelected === 'function') _setTCPSelected(false);
 
   while (robotGroup.children.length) robotGroup.remove(robotGroup.children[0]);
 
@@ -1900,8 +1950,8 @@ function updateScene(q_deg) {
 
   // Joint cylinders (revolute joints 1-6 at frames[0..5])
   if (showJoints) {
-    const jR   = robotReach * 0.028;
-    const jH   = robotReach * 0.09;
+    const jR   = 0.022;
+    const jH   = 0.072;
     const jGeo = new THREE.CylinderGeometry(jR, jR, jH, 32);
     const jMat = new THREE.MeshPhongMaterial({ color: 0x607d8b, shininess: 140 });
     const up   = new THREE.Vector3(0, 1, 0);
@@ -1920,15 +1970,26 @@ function updateScene(q_deg) {
     }
   }
 
-  // Flange dot
+  // TCP sphere + approach arrow along TCP Z (both clickable, yellow when selected)
   {
-    const dotR    = axLen * 0.07;
-    const dotMesh = new THREE.Mesh(
+    _tcpClickables = [];
+    _tcpMeshes     = [];
+    const selCol = _tcpSelected ? 0xffcc00 : 0x222222;
+    const arwCol = _tcpSelected ? 0xffcc00 : 0xffffff;
+    const dotR   = axLen * 0.07;
+
+    // Sphere always at flange
+    const flangeO = frameVecs(frames[6]).o;
+    const sphere = new THREE.Mesh(
       new THREE.SphereGeometry(dotR, 16, 12),
-      new THREE.MeshPhongMaterial({ color: 0x222222, shininess: 120 })
+      new THREE.MeshPhongMaterial({ color: selCol, shininess: 120 })
     );
-    dotMesh.position.copy(frameVecs(frames[6]).o);
-    robotGroup.add(dotMesh);
+    sphere.position.copy(flangeO);
+    sphere.userData.isTCP = true;
+    robotGroup.add(sphere);
+    _tcpClickables.push(sphere);
+    _tcpMeshes.push(sphere);
+
   }
 
   // End-effector frame
@@ -1944,43 +2005,45 @@ function updateScene(q_deg) {
     }
   }
 
-  // Tool frame
+  // Tool frame: black arrow from flange to TCP, replaces the last link
   if (currentTool) {
-    const toolMat  = mul4(frames[6], currentTool);
+    const toolMat = mul4(frames[6], currentTool);
     const { o: tO, x: tX, y: tY, z: tZ } = frameVecs(toolMat);
-    const { o: fO, z: fZ } = frameVecs(frames[6]);
+    const fO = frameVecs(frames[6]).o;
 
-    // Find where the flange z-axis and the tool z-axis meet.
-    // L1: fO + t·d1,  L2: tO + s·d2
-    // Solve closest-approach; lines meet exactly when denom > 0 and they're coplanar.
-    const d1 = fZ.clone().normalize();
-    const d2 = tZ.clone().normalize();
-    const b  = d1.dot(d2);
-    const denom = 1 - b * b;
-    let meet;
-    if (denom < 1e-8) {
-      // Parallel axes: meet at TCP projected onto flange z-line
-      const t = d1.dot(new THREE.Vector3().subVectors(tO, fO));
-      meet = fO.clone().addScaledVector(d1, t);
-    } else {
-      const w = new THREE.Vector3().subVectors(fO, tO);
-      const t = (b * d2.dot(w) - d1.dot(w)) / denom;
-      const s = (d2.dot(w) - b * d1.dot(w)) / denom;
-      const P1 = fO.clone().addScaledVector(d1, t);
-      const P2 = tO.clone().addScaledVector(d2, s);
-      meet = P1.clone().add(P2).multiplyScalar(0.5); // midpoint (exact if lines coplanar)
-    }
-    const tl1 = makeTube(fO,  meet, linkR, linkMat); // flange z → meeting point
-    if (tl1) robotGroup.add(tl1);
-    const tl2 = makeTube(tO,  meet, linkR, linkMat); // tool z   → meeting point
-    if (tl2) robotGroup.add(tl2);
+    // Direction and length from flange to TCP
+    const toTCP = new THREE.Vector3().subVectors(tO, fO);
+    const dist  = toTCP.length();
+    const dir   = dist > 1e-6 ? toTCP.clone().divideScalar(dist) : new THREE.Vector3(0, 0, 1);
+
+    const headLen = Math.min(dist * 0.35, linkR * 8);
+    const headR   = linkR * 2.5;
+    const arwMat  = new THREE.MeshPhongMaterial({ color: _tcpSelected ? 0xffcc00 : 0x111111 });
+
+    // Shaft: flange → cone base
+    const coneBase = tO.clone().addScaledVector(dir, -headLen);
+    const shaft = makeTube(fO, coneBase, linkR, arwMat);
+    if (shaft) { shaft.userData.isTCP = true; robotGroup.add(shaft); _tcpClickables.push(shaft); _tcpMeshes.push(shaft); }
+
+    // Cone: apex at tO, oriented along dir
+    const upV  = new THREE.Vector3(0, 1, 0);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(headR, headLen, 20), arwMat);
+    if (Math.abs(dir.dot(upV)) < 0.9999)
+      cone.quaternion.setFromUnitVectors(upV, dir);
+    else
+      cone.quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), dir.y > 0 ? 0 : Math.PI);
+    cone.position.copy(tO).addScaledVector(dir, -headLen * 0.5);
+    cone.userData.isTCP = true;
+    robotGroup.add(cone);
+    _tcpClickables.push(cone);
+    _tcpMeshes.push(cone);
+
     if (showFrames) {
       const headL = axLen * 0.28, headW = axLen * 0.18;
       robotGroup.add(makeArrow(tX.normalize(), tO, axLen, 0xee2222, headL, headW));
       robotGroup.add(makeArrow(tY.normalize(), tO, axLen, 0x22bb22, headL, headW));
       robotGroup.add(makeArrow(tZ.normalize(), tO, axLen, 0x2255ff, headL, headW));
     }
-    // EE frame at tool is already handled in the _showEE block above
   }
 }
 
@@ -2022,18 +2085,8 @@ function fitCamera(frames) {
   grid.visible = visbg;
   scene.add(grid);
 
-  // Two vertical reference planes intersecting at the robot base (Z axis).
-  // Plane 1: XZ (normal = world Y).  Plane 2: YZ (normal = world X), rotated PI/2.
-  // Custom LineSegments so cell aspect ratio is always 1:1 (step × step).
   if (_vertGrid1) { scene.remove(_vertGrid1); _vertGrid1.geometry.dispose(); _vertGrid1.material.dispose(); _vertGrid1 = null; }
   if (_vertGrid2) { scene.remove(_vertGrid2); _vertGrid2.geometry.dispose(); _vertGrid2.material.dispose(); _vertGrid2 = null; }
-  _vertGrid1 = _makeVertGrid(total, total / 2, 20, 10, 0xe0e0e0);
-  _vertGrid1.visible = visbg;
-  scene.add(_vertGrid1);
-  _vertGrid2 = _makeVertGrid(total, total / 2, 20, 10, 0xe0e0e0);
-  _vertGrid2.rotation.z = Math.PI / 2;
-  _vertGrid2.visible = visbg;
-  scene.add(_vertGrid2);
 
   // Update cell-size label (pick mm vs m based on magnitude)
   const lbl = document.getElementById('grid-label');
@@ -2084,11 +2137,129 @@ function onResize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  const dcv = document.getElementById('dim-cv');
+  dcv.width = w; dcv.height = h;
+  dcv.style.width = w + 'px'; dcv.style.height = h + 'px';
 }
 window.addEventListener('resize', onResize);
 onResize();
 
-(function loop() { requestAnimationFrame(loop); orbit.update(); renderer.render(scene, camera); })();
+// TCP dimension lines — 2D canvas overlay + raycasting
+const _raycaster  = new THREE.Raycaster();
+const _dimCanvas  = document.getElementById('dim-cv');
+const _dimCtx     = _dimCanvas.getContext('2d');
+
+(function loop() {
+  requestAnimationFrame(loop);
+  orbit.update();
+  renderer.render(scene, camera);
+  _drawDimOverlay();
+})();
+let   _tcpSelected = false;   // sphere/arrowhead highlighted yellow
+let   _tcpMeshes  = [];       // refs kept to recolour on select/deselect
+
+function _setTCPSelected(on) {
+  _tcpSelected = on;
+  _dimVisible  = on;
+  _tcpMeshes.forEach((m, i) => {
+    if (m.material) m.material.color.setHex(
+      on ? 0xffcc00 : (i === 0 ? 0x222222 : 0x111111)
+    );
+  });
+  if (!on) _dimCtx.clearRect(0, 0, _dimCanvas.width, _dimCanvas.height);
+}
+
+function _drawDimOverlay() {
+  if (!_dimVisible || !currentDH) {
+    _dimCtx.clearRect(0, 0, _dimCanvas.width, _dimCanvas.height);
+    return;
+  }
+  const W = _dimCanvas.width, H = _dimCanvas.height;
+  _dimCtx.clearRect(0, 0, W, H);
+
+  const frames = forwardKin(currentDH, currentQ);
+  const eeTcp  = currentTool ? mul4(frames[6], currentTool) : frames[6];
+  const tx = eeTcp[3], ty = eeTcp[7], tz = eeTcp[11]; // metres
+
+  function proj(x, y, z) {
+    const v = new THREE.Vector3(x, y, z).project(camera);
+    return [(v.x + 1) * 0.5 * W, (-v.y + 1) * 0.5 * H];
+  }
+
+  const p0 = proj(0,  0,  0);
+  const p1 = proj(tx, 0,  0);
+  const p2 = proj(tx, ty, 0);
+  const p3 = proj(tx, ty, tz);
+
+  const segs = [
+    { a: p0, b: p1, val: tx, label: `${(tx * 1000).toFixed(0)} mm` },
+    { a: p1, b: p2, val: ty, label: `${(ty * 1000).toFixed(0)} mm` },
+    { a: p2, b: p3, val: tz, label: `${(tz * 1000).toFixed(0)} mm` },
+  ];
+
+  _dimCtx.strokeStyle = '#ffcc00';
+  _dimCtx.fillStyle   = '#ffcc00';
+  _dimCtx.lineWidth   = 1.8;
+  _dimCtx.font        = '13px system-ui,-apple-system,sans-serif';
+
+  // Small dot at base origin
+  _dimCtx.beginPath();
+  _dimCtx.arc(p0[0], p0[1], 2, 0, Math.PI * 2);
+  _dimCtx.fill();
+
+  segs.forEach(({ a, b, val, label }) => {
+    if (Math.abs(val) < 1e-4) return;
+
+    // Line segment
+    _dimCtx.beginPath();
+    _dimCtx.moveTo(a[0], a[1]);
+    _dimCtx.lineTo(b[0], b[1]);
+    _dimCtx.stroke();
+
+    // Dot at end of segment
+    _dimCtx.beginPath();
+    _dimCtx.arc(b[0], b[1], 2, 0, Math.PI * 2);
+    _dimCtx.fill();
+
+    // Text collinear with segment, offset 6px above the line
+    const mx = (a[0] + b[0]) * 0.5;
+    const my = (a[1] + b[1]) * 0.5;
+    let ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    if (ang >  Math.PI * 0.5) ang -= Math.PI;
+    if (ang < -Math.PI * 0.5) ang += Math.PI;
+    _dimCtx.save();
+    _dimCtx.translate(mx, my);
+    _dimCtx.rotate(ang);
+    _dimCtx.textAlign    = 'center';
+    _dimCtx.textBaseline = 'bottom';
+    _dimCtx.fillText(label, 0, -4);
+    _dimCtx.restore();
+  });
+}
+
+function _tcpRaycast(e) {
+  if (!_tcpClickables.length) return false;
+  const rect = canvas.getBoundingClientRect();
+  const mouse = new THREE.Vector2(
+    ((e.clientX - rect.left) / rect.width)  * 2 - 1,
+    -((e.clientY - rect.top) / rect.height) * 2 + 1
+  );
+  _raycaster.setFromCamera(mouse, camera);
+  return _raycaster.intersectObjects(_tcpClickables).length > 0;
+}
+
+canvas.addEventListener('mousemove', e => {
+  canvas.style.cursor = _tcpRaycast(e) ? 'pointer' : '';
+});
+
+canvas.addEventListener('click', e => {
+  if (!_tcpRaycast(e)) return;
+  _setTCPSelected(!_tcpSelected);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && _tcpSelected) _setTCPSelected(false);
+});
 
 // Speed setters
 function SetSpeedL(v) { _speedL = Math.max(1, +v || _speedL); conLog(`Linear speed: ${_speedL} mm/s`, 'out'); }
@@ -2101,6 +2272,7 @@ function Help() {
     ['MoveJ q1, q2, q3, q4, q5, q6', 'Joint space motion       (deg)'],
     ['SetSpeedL <mm/s>',              `Set cartesian speed      (current: ${_speedL} mm/s)`],
     ['SetSpeedJ <deg/s>',             `Set joint speed          (current: ${_speedJ} °/s)`],
+    ['jacobian',                      'Print geometric Jacobian (symbolic + numeric)'],
     ['Help',                          'Show this message'],
     ['Clear',                         'Clear terminal output'],
   ];
@@ -2109,6 +2281,21 @@ function Help() {
   cmds.forEach(([cmd, desc]) => conLog(`  ${cmd.padEnd(34)}${desc}`, 'inf'));
   conLog(' ', 'inf');
 }
+
+function jacobian() {
+  if (!currentDH) { conLog('jacobian: no robot loaded', 'err'); return; }
+  if (typeof currentJacRows !== 'undefined' && currentJacRows) {
+    const lbl = ['vx','vy','vz','wx','wy','wz'];
+    conLog('J_sym = Matrix([', 'inf');
+    currentJacRows.forEach((row, r) => {
+      conLog(`    [${row.join(', ')}]${r<5?',':''}  # ${lbl[r]}`, 'inf');
+    });
+    conLog('])', 'inf');
+  } else {
+    conLog('jacobian: no symbolic Jacobian available for this robot', 'err');
+  }
+}
+
 
 // 6×6 Gauss-Jordan inverse - returns null when singular
 function _inv6(J) {
@@ -2157,6 +2344,13 @@ function MoveJ(...args) {
   if (!currentDH) { conLog('MoveJ: no robot loaded', 'err'); return; }
   if (args.length !== 6) { conLog('MoveJ: need 6 joint angles (°)', 'err'); return; }
   const target   = args.map(Number);
+  for (let i = 0; i < 6; i++) {
+    const lo = currentDH.lo[i] ?? -180, hi = currentDH.hi[i] ?? 180;
+    if (target[i] < lo - 1e-6 || target[i] > hi + 1e-6) {
+      conLog(`MoveJ stopped: J${i+1}=${target[i].toFixed(1)}° outside [${lo.toFixed(0)}, ${hi.toFixed(0)}]°`, 'err');
+      return;
+    }
+  }
   const start    = [...currentQ];
   const maxDelta = Math.max(...start.map((s, i) => Math.abs(target[i] - s)));
   const N        = Math.max(10, Math.ceil(maxDelta / (_speedJ / 60)));
@@ -2165,13 +2359,6 @@ function MoveJ(...args) {
   function tick() {
     const t = step / N;
     const q = start.map((s, i) => s + t*(target[i]-s));
-    for (let i = 0; i < 6; i++) {
-      if (q[i] < currentDH.lo[i] || q[i] > currentDH.hi[i]) {
-        updateScene(q);
-        conLog(`MoveJ stopped: J${i+1}=${q[i].toFixed(1)}° outside [${currentDH.lo[i]},${currentDH.hi[i]}]°`, 'err');
-        return;
-      }
-    }
     updateScene(q);
     computeAndDisplayJacobian(q);
     if (_showEE) _addEEPoint(q);
@@ -2203,9 +2390,8 @@ function MoveL(...args) {
   function tick() {
     if (step >= wps.length) {
       conLog('MoveL done', 'out');
-      _updateTargetInputs(target);
       const res = _solveAndSelect(target, currentQ);
-      if (res) conLog(`IK: ${res.n} solution${res.n !== 1 ? 's' : ''} (${res.ms} ms)`, 'out');
+      if (res) conLog(`Found ${res.n} solution${res.n !== 1 ? 's' : ''} in ${res.ms} ms`, 'out');
       return;
     }
     const wp = wps[step];
@@ -2229,11 +2415,10 @@ function MoveL(...args) {
     const dq = Jinv.map(row => row.reduce((s,v,k) => s+v*dx[k], 0));
     q_rad = q_rad.map((v,i) => v+dq[i]);
     const q_deg = q_rad.map(v => v*R2D);
-
     for (let i = 0; i < 6; i++) {
-      if (q_deg[i] < currentDH.lo[i] || q_deg[i] > currentDH.hi[i]) {
-        updateScene(q_deg);
-        conLog(`MoveL stopped: J${i+1}=${q_deg[i].toFixed(1)}° outside [${currentDH.lo[i]},${currentDH.hi[i]}]°`, 'err');
+      const lo = currentDH.lo[i] ?? -180, hi = currentDH.hi[i] ?? 180;
+      if (q_deg[i] < lo - 1e-6 || q_deg[i] > hi + 1e-6) {
+        conLog(`MoveL stopped: J${i+1}=${q_deg[i].toFixed(1)}° outside [${lo.toFixed(0)}, ${hi.toFixed(0)}]°`, 'err');
         return;
       }
     }
@@ -2291,7 +2476,7 @@ function _downloadYaml(preset) {
 function syncWASM() {
   if (!IKDH || !currentDH) return;
   try {
-    IKDH.setRobot(currentDH.a, currentDH.d, currentDH.alpha, currentDH.theta, currentDH.lo, currentDH.hi);
+    IKDH.setRobot(currentDH.a, currentDH.d, currentDH.alpha, currentDH.theta, FULL_RANGE, FULL_RANGE_HI);
   } catch(e) {
     // degenerate DH during mid-edit (e.g. empty field while typing "-90")  -  ignore
   }
@@ -2309,23 +2494,11 @@ function _logRobotLoad(preset) {
   if (!window.conLog) return;
   conLog(' ', 'inf');
   conLog(`Robot: ${preset.name}`, 'out');
-  let lim = 'Limits:';
-  for (let i = 0; i < 6; i++)
-    lim += `  J${i+1}[${(+preset.lo[i]).toFixed(0)}, ${(+preset.hi[i]).toFixed(0)}]°`;
-  conLog(lim, 'inf');
-  if (currentJacRows) {
-    const lines = ['jacobian:', '  rows:'];
-    currentJacRows.forEach(row => {
-      lines.push('    - [' + row.map(e => `"${e}"`).join(', ') + ']');
-    });
-    conLog(lines.join('\n'), 'inf');
-  } else {
-    conLog('Jacobian: not available for this robot', 'inf');
-  }
 }
 
 function loadRobot(preset) {
   populateTable(preset);
+  populateLimitsTable(preset);
   currentDH = readTableToDH();
   robotReach = computeReach(currentDH);
   const homeFrames = forwardKin(currentDH, [0,0,0,0,0,0]);
@@ -2363,9 +2536,17 @@ function _solveAndSelect(pose6, refQ) {
     document.getElementById('no-sol').style.display = 'block';
     return;
   }
-  solutions = Array.from({ length: sols.length }, (_, i) =>
+  const allSols = Array.from({ length: sols.length }, (_, i) =>
     Array.from({ length: 6 }, (_, j) => sols[i][j])
   );
+  const eps = 1e-6;
+  solutions = allSols.filter(sol =>
+    sol.every(v => v >= -180 - eps && v <= 180 + eps)
+  );
+  if (solutions.length === 0) {
+    document.getElementById('no-sol').style.display = 'block';
+    return;
+  }
   const tbody = document.getElementById('res-body');
   tbody.innerHTML = '';
   solutions.forEach((sol, i) => {
@@ -2512,9 +2693,7 @@ document.getElementById('show-joints').addEventListener('change', () => updateSc
 document.getElementById('show-bg').addEventListener('change', e => {
   const v = e.target.checked;
   grid.visible = v;
-  if (_gridText)  _gridText.visible  = v;
-  if (_vertGrid1) _vertGrid1.visible = v;
-  if (_vertGrid2) _vertGrid2.visible = v;
+  if (_gridText) _gridText.visible = v;
 });
 document.getElementById('show-ee').addEventListener('change', e => {
   _showEE = e.target.checked;
@@ -2554,7 +2733,9 @@ function _reloadWASM() {
 
 initAnalysis(scene);
 // Show robot in 3D immediately  -  FK is pure JS, no WASM needed
-loadRobotFromCatalog(ROBOTS[0]).then(() => { _robotReady = true; _tryEnableBtn(); });
+const _defaultRobotIdx = ROBOTS.findIndex(r => r.name === 'Fanuc CRX-10iA');
+robotSel.value = _defaultRobotIdx >= 0 ? _defaultRobotIdx : 0;
+loadRobotFromCatalog(ROBOTS[_defaultRobotIdx >= 0 ? _defaultRobotIdx : 0]).then(() => { _robotReady = true; _tryEnableBtn(); });
 
 createIKDHModule().then(mod => {
   IKDH = mod;
@@ -2621,6 +2802,9 @@ createIKDHModule().then(mod => {
       } else if (/^clear$/i.test(cmd)) {
         log.innerHTML = '';
       } else {
+      if (/^jacobian$/i.test(cmd)) {
+        jacobian();
+      } else {
       const moveM = cmd.match(/^(movel|movej|setspeedl|setspeedj)\s+(.+)$/i);
       if (moveM) {
         const fnMap = { movel: MoveL, movej: MoveJ, setspeedl: SetSpeedL, setspeedj: SetSpeedJ };
@@ -2635,7 +2819,8 @@ createIKDHModule().then(mod => {
           if (res !== undefined) _conLine(String(res), 'out');
         } catch (err) { _conLine(err.message, 'err'); }
       }
-      }
+      } // end else (not jacobian/screw_jacobian)
+      } // end outer else (not help/clear)
     } else if (e.key === 'ArrowUp')   { _histUp();   e.preventDefault(); }
       else if (e.key === 'ArrowDown') { _histDown(); e.preventDefault(); }
   });
@@ -2661,6 +2846,99 @@ createIKDHModule().then(mod => {
   }
 
   window.conLog = function (msg, cls) { _conLine(msg, cls || 'inf'); };
+})();
+</script>
+
+<script>
+// Python visualizer WebSocket client — active only when ?ws=host:port is in the URL
+(function () {
+  const params = new URLSearchParams(location.search);
+  const wsAddr = params.get('ws');
+  if (!wsAddr) return;
+
+  const dot    = document.getElementById('ws-dot');
+  const dotLed = document.getElementById('ws-dot-led');
+  dot.style.display = 'inline-flex';
+
+  let _lastRobotName = null;
+  let _animRAF       = null;
+
+  function setStatus(connected) {
+    dotLed.style.background = connected ? '#4caf50' : '#f44336';
+    dot.title = connected
+      ? `Python visualizer connected (ws://${wsAddr})`
+      : `Python visualizer disconnected — retrying…`;
+  }
+
+  function connect() {
+    let ws;
+    try { ws = new WebSocket(`ws://${wsAddr}`); }
+    catch (e) { setTimeout(connect, 2000); return; }
+
+    ws.addEventListener('open', () => {
+      setStatus(true);
+      conLog(`Python visualizer connected (ws://${wsAddr})`, 'out');
+    });
+
+    ws.addEventListener('close', () => {
+      setStatus(false);
+      setTimeout(connect, 2000);
+    });
+
+    ws.addEventListener('message', e => {
+      let msg;
+      try { msg = JSON.parse(e.data); } catch { return; }
+
+      if (msg.type === 'dh') {
+        if (msg.name !== _lastRobotName) {
+          _lastRobotName = msg.name;
+          const preset = {
+            name: msg.name,
+            a: msg.a, d: msg.d, alpha: msg.alpha, theta: msg.theta,
+            lo: msg.lo, hi: msg.hi, jac: null,
+          };
+          loadRobot(preset);
+          // Try to match catalog entry so the selector shows the right name
+          const idx = ROBOTS.findIndex(r => r.name === msg.name);
+          document.getElementById('robot-sel').value = idx >= 0 ? idx : '';
+        }
+
+      } else if (msg.type === 'q') {
+        const q = msg.q;
+        currentQ = q;
+        updateScene(q);
+        computeAndDisplayJacobian(q);
+
+      } else if (msg.type === 'animate') {
+        _playAnimation(msg.qs, msg.fps || 30);
+      }
+    });
+  }
+
+  function _playAnimation(qs, fps) {
+    if (_animRAF !== null) { cancelAnimationFrame(_animRAF); _animRAF = null; }
+    _clearEEPath();
+    const interval = 1000 / fps;
+    let idx  = 0;
+    let last = performance.now();
+
+    function step(now) {
+      if (idx >= qs.length) { _animRAF = null; return; }
+      if (now - last >= interval) {
+        const q = qs[idx++];
+        currentQ = q;
+        updateScene(q);
+        computeAndDisplayJacobian(q);
+        if (_showEE) _addEEPoint(q);
+        last += interval;
+      }
+      _animRAF = requestAnimationFrame(step);
+    }
+    _animRAF = requestAnimationFrame(step);
+  }
+
+  setStatus(false);
+  connect();
 })();
 </script>
 </body>

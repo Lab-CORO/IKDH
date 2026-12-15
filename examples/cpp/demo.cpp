@@ -1,6 +1,7 @@
+#include <robot.h>
 #include <ikdh.h>
-#include <robots.h>
-#include "example_common.h"
+#include <cmath>
+#include <cstdio>
 
 #ifndef ROBOTS_DIR
 #  define ROBOTS_DIR "robots"
@@ -8,24 +9,46 @@
 
 int main()
 {
-    // Forward kinematics: joint angles (deg) -> end-effector pose.
-    auto robot = Robots::loadRobot(ROBOTS_DIR "/fanuc_crx_10ia.yaml");
-    IKDH::Solver solver(robot.dh, robot.limits);
+    const double pi = M_PI;
 
-    IKDH::JointConfig q = {30.0, 45.0, 60.0, -20.0, 30.0, 10.0};
-    IKDH::Transform ee = IKDH::forwardKin(robot.dh, q);
+    // --- define robot from DH ---
+    IKDH::Robot robot;
+    robot.defineDH(
+        {0.000, 0.444, 0.110, 0.000, 0.080, 0.000},
+        {0.265, 0.000, 0.000, 0.470, 0.000, 0.101},
+        {-pi/2,     0, -pi/2,  pi/2, -pi/2,     0},
+        {    0, -pi/2,     0,     0,     0,    pi},
+        IKDH::JointLimits({{-180,180},{-180,180},{-180,180},{-180,180},{-180,180},{-180,180}})
+    );
 
-    printf("-> %s (from joint angles)\n", robot.name.c_str());
-    printSolutions(solver, robot.dh, ee);
+    // --- forward kinematics ---
+    IKDH::JointConfig q = {0, -90, 0, -90, 0, 0};
+    IKDH::Transform T = robot.forwardKinematics(q);
 
-    // Inverse kinematics: end-effector pose (mm, deg) -> all joint solutions.
-    auto robot2 = Robots::loadRobot(ROBOTS_DIR "/gofa5.yaml");
-    IKDH::Solver solver2(robot2.dh, robot2.limits);
+    // --- inverse kinematics ---
+    IKDH::Transform target = IKDH::poseFromXYZRPW(200, 0, 600, 0, 90, 0);
+    auto solutions = robot.inverseKinematics(target);
+    for (const auto& s : solutions) {
+        double err = IKDH::error(target, robot.forwardKinematics(s));
+        for (double v : s) printf("  %7.3f", v);
+        printf("   err = %.1e\n", err);
+    }
 
-    IKDH::Transform target = IKDH::poseFromXYZRPW(571.0, 0.0, 899.0, 0.0, 90.0, 0.0);
+    // --- jacobian / manipulability ---
+    IKDH::Matrix6 J  = robot.jacobian(q);
+    double        mu = robot.manipulability(J);
 
-    printf("-> %s (from a Cartesian pose)\n", robot2.name.c_str());
-    printSolutions(solver2, robot2.dh, target);
+    // --- screw jacobian ---
+    IKDH::Matrix6 Jb = robot.screwJacobian(q, 6);
+
+    // --- motion ---
+    auto path_L = robot.moveL(T, target, solutions[0], 20);
+    auto path_J = robot.moveJ(q, solutions[0], 20);
+
+    // --- load from yaml ---
+    IKDH::Robot robot2 = IKDH::Robot::loadYAML(ROBOTS_DIR "/ur5e.yaml");
+    IKDH::Transform T2 = robot2.forwardKinematics({0, -90, 90, -90, -90, 0});
+    auto solutions2 = robot2.inverseKinematics(IKDH::poseFromXYZRPW(400, 0, 500, 0, 180, 0));
 
     return 0;
 }

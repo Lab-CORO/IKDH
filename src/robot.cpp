@@ -244,15 +244,42 @@ Matrix6 Robot::jacobian(const JointConfig& q) const
     return geometricJacobian(dh, q);
 }
 
-double Robot::jacobianDeterminant(const JointConfig& q) const
+double Robot::manipulability(const Matrix6& J) const
 {
-    return det6(jacobian(q));
+    return std::sqrt(std::fabs(det6(matmul6(J, transpose6(J)))));
 }
 
-double Robot::manipulability(const JointConfig& q) const
+Matrix6 Robot::screwJacobian(const JointConfig& q, int frame_idx) const
 {
-    Matrix6 J = jacobian(q);
-    return std::sqrt(std::fabs(det6(matmul6(J, transpose6(J)))));
+    auto frames = computeFrames(dh, q);
+    return screwJacobian(q, frames[frame_idx]);
+}
+
+Matrix6 Robot::screwJacobian(const JointConfig& q, const Transform& T_ref) const
+{
+    // Body Jacobian at frame F: col i = [v; ω] where
+    //   ω = R_F^T · z_i                          (joint i+1 axis in frame F)
+    //   v = R_F^T · (z_i × (p_F − p_i))         (velocity of p_F due to joint i+1)
+    // Row-major T_ref: R_F^T[r] · v = T_ref[r]*v[0] + T_ref[4+r]*v[1] + T_ref[8+r]*v[2]
+    auto frames = computeFrames(dh, q);
+    const double pFx = T_ref[3], pFy = T_ref[7], pFz = T_ref[11];
+
+    Matrix6 Jf{};
+    for (int i = 0; i < 6; ++i) {
+        const Transform& f = frames[i];
+        const double zx = f[2], zy = f[6], zz = f[10];  // z_i (col 2 of R)
+        const double px = f[3], py = f[7], pz = f[11];  // p_i
+        const double dx = pFx-px, dy = pFy-py, dz = pFz-pz;
+        // z × (p_F − p_i)
+        const double cx = zy*dz - zz*dy;
+        const double cy = zz*dx - zx*dz;
+        const double cz = zx*dy - zy*dx;
+        for (int r = 0; r < 3; ++r) {
+            Jf[r  ][i] = T_ref[r]*cx + T_ref[4+r]*cy + T_ref[8+r]*cz;  // linear
+            Jf[r+3][i] = T_ref[r]*zx + T_ref[4+r]*zy + T_ref[8+r]*zz;  // angular
+        }
+    }
+    return Jf;
 }
 
 std::vector<JointConfig> Robot::moveL(const Transform& poseA, const Transform& poseB,
@@ -292,7 +319,7 @@ std::vector<JointConfig> Robot::moveL(const Transform& poseA, const Transform& p
 
         bool in_limits = true;
         for (int j = 0; j < 6; ++j)
-            if (q_try[j] < limits.lo[j] || q_try[j] > limits.hi[j]) { in_limits = false; break; }
+            if (q_try[j] < limits.lo[j] - 1e-6 || q_try[j] > limits.hi[j] + 1e-6) { in_limits = false; break; }
         if (!in_limits) break;
 
         q = q_try;

@@ -43,16 +43,8 @@ target_compile_options(ikdh PRIVATE
 # Run all executables from the repository root (e.g. ./build/demo),
 # so that relative paths like "robots/gofa5.yaml" resolve correctly.
 add_executable(demo examples/cpp/demo.cpp)
-target_include_directories(demo PRIVATE include examples/cpp)
+target_include_directories(demo PRIVATE include)
 target_link_libraries(demo PRIVATE ikdh)
-
-add_executable(run_from_DH examples/cpp/run_from_DH.cpp)
-target_include_directories(run_from_DH PRIVATE include examples/cpp)
-target_link_libraries(run_from_DH PRIVATE ikdh)
-
-add_executable(run_from_yaml examples/cpp/run_from_yaml.cpp)
-target_include_directories(run_from_yaml PRIVATE include examples/cpp)
-target_link_libraries(run_from_yaml PRIVATE ikdh)
 
 add_executable(run_benchmark tools/run_benchmark.cpp)
 target_include_directories(run_benchmark PRIVATE include)

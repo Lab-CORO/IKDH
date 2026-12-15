@@ -61,11 +61,10 @@ q    = sols[0]
 pose = robot.forward_kinematics(q)                 # (4, 4) numpy array
 
 J   = robot.jacobian(q)                # (6, 6) numpy array
-det = robot.jacobian_determinant(q)
-mu  = robot.manipulability(q)          # sqrt(det(J J^T))
+mu  = robot.manipulability(J)          # sqrt(det(J J^T))
 
-path = robot.move_l(ee, pose, q, n_points=50)      # joint angles from ee to pose, straight line in Cartesian space
-path = robot.move_j(q, sols[1], n_points=50)       # joint angles from q to sols[1], straight line in joint space
+path = robot.moveL(ee, pose, q, n_points=50)       # joint angles from ee to pose, straight line in Cartesian space
+path = robot.moveJ(q, sols[1], n_points=50)        # joint angles from q to sols[1], straight line in joint space
 ```
 
 ### C++ example
@@ -85,9 +84,8 @@ int main()
     auto q    = sols[0];
     auto pose = robot.forwardKinematics(q);
 
-    auto   J   = robot.jacobian(q);
-    double det = robot.jacobianDeterminant(q);
-    double mu  = robot.manipulability(q);
+    auto   J  = robot.jacobian(q);
+    double mu = robot.manipulability(J);
 
     auto path  = robot.moveL(ee, pose, q, 50);
     auto path2 = robot.moveJ(q, sols[1], 50);

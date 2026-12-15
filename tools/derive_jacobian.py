@@ -146,6 +146,102 @@ def compute_jacobian(a, d, alpha, theta_off):
     return J
 
 
+# Screw (body) Jacobian at frame 6 (EE): J_b = Ad(T_{0e}^{-1}) * J_s
+
+def compute_screw_jacobian(a, d, alpha, theta_off):
+    """
+    Returns the 6×6 screw (body) Jacobian expressed in the EE frame as a sympy Matrix.
+    J_b = Ad(T_{0e}^{-1}) * J_s   in [ω;v] convention, then reordered to [v;ω].
+    """
+    n = 6
+    q = sp.symbols(f'q1:{n+1}')
+
+    # Build cumulative transforms T_accum[j] = T_0 … T_{j-1}
+    T_accum = [sp.eye(4)]
+    for i in range(n):
+        T_accum.append(T_accum[-1] * _dh_matrix(a[i], d[i], alpha[i], q[i], theta_off[i]))
+
+    T_0e = T_accum[n]    # EE pose in base frame
+    R_e  = T_0e[:3, :3]
+    p_e  = T_0e[:3, 3]
+
+    # Adjoint of T_{0e}^{-1} in [ω;v] convention:
+    # Ad(T^{-1}) = [[R^T, 0], [-R^T * skew(p) * R^T ... ]] = [[R^T, 0], [skew(-R^T p) R^T, R^T]]
+    # Simpler to compute directly: Ad(T^{-1}) where T^{-1} = [R^T, -R^T p]
+    R_eT = R_e.T
+    p_inv = -R_eT * p_e    # -R^T p
+    def skew(v):
+        return sp.Matrix([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+
+    Ad = sp.zeros(6, 6)
+    Ad[:3, :3] = R_eT
+    Ad[3:, 3:] = R_eT
+    Ad[3:, :3] = skew(p_inv) * R_eT
+
+    # Geometric Jacobian in [v;ω]
+    p_ee = T_accum[n][:3, 3]
+    J_s = sp.zeros(6, n)
+    for i in range(n):
+        z = T_accum[i][:3, 2]
+        p = T_accum[i][:3, 3]
+        J_s[:3, i] = z.cross(p_ee - p)
+        J_s[3:, i] = z
+
+    # Convert J_s [v;ω] → [ω;v] (swap top and bottom 3 rows)
+    J_s_reordered = sp.zeros(6, n)
+    J_s_reordered[:3, :] = J_s[3:, :]
+    J_s_reordered[3:, :] = J_s[:3, :]
+
+    # J_b in [ω;v]
+    J_b_ov = Ad * J_s_reordered
+
+    # Reorder back to [v;ω]
+    J_b = sp.zeros(6, n)
+    J_b[:3, :] = J_b_ov[3:, :]
+    J_b[3:, :] = J_b_ov[:3, :]
+
+    print("  Applying trigsimp to screw Jacobian...")
+    J_b = J_b.applyfunc(sp.trigsimp)
+    J_b = J_b.applyfunc(lambda e: sp.expand(e).evalf())
+    return J_b
+
+
+def _remove_existing_block(content, key):
+    """Strip any existing YAML block starting with key: from file content."""
+    lines = content.splitlines()
+    result, skip = [], False
+    for line in lines:
+        if line.startswith(key + ':'):
+            skip = True
+            continue
+        if skip and line and not line.startswith(' '):
+            skip = False
+        if not skip:
+            result.append(line)
+    while result and not result[-1].strip():
+        result.pop()
+    return '\n'.join(result)
+
+
+def write_screw_jacobian(yaml_path, Jb):
+    with open(yaml_path) as f:
+        content = f.read()
+
+    content = _remove_existing_block(content, 'body_jacobian')
+
+    rows_yaml = []
+    for row in range(6):
+        exprs = [f'"{_to_str(Jb[row, col])}"' for col in range(6)]
+        rows_yaml.append(f'    - [{", ".join(exprs)}]')
+
+    block = ['', 'body_jacobian:', '  rows:'] + rows_yaml
+
+    with open(yaml_path, 'w') as f:
+        f.write(content + '\n' + '\n'.join(block) + '\n')
+
+    print(f"  Written body_jacobian to {yaml_path}")
+
+
 # Expression → compact string (s1,c1 … s6,c6 notation)
 
 def _to_str(expr):
@@ -158,45 +254,23 @@ def _to_str(expr):
 
 # YAML update
 
-def _remove_existing_jacobian(content):
-    """Strip any existing 'jacobian:' block from the file content."""
-    lines = content.splitlines()
-    result, skip = [], False
-    for line in lines:
-        if line.startswith('jacobian:'):
-            skip = True
-            continue
-        if skip and line and not line.startswith(' '):
-            skip = False
-        if not skip:
-            result.append(line)
-    # Remove trailing blank lines
-    while result and not result[-1].strip():
-        result.pop()
-    return '\n'.join(result)
-
-
 def write_jacobian(yaml_path, J):
     with open(yaml_path) as f:
         content = f.read()
 
-    content = _remove_existing_jacobian(content)
+    content = _remove_existing_block(content, 'jacobian')
 
     rows_yaml = []
     for row in range(6):
         exprs = [f'"{_to_str(J[row, col])}"' for col in range(6)]
         rows_yaml.append(f'    - [{", ".join(exprs)}]')
 
-    block = [
-        '',
-        'jacobian:',
-        '  rows:',
-    ] + rows_yaml
+    block = ['', 'jacobian:', '  rows:'] + rows_yaml
 
     with open(yaml_path, 'w') as f:
         f.write(content + '\n' + '\n'.join(block) + '\n')
 
-    print(f"  Written to {yaml_path}")
+    print(f"  Written jacobian to {yaml_path}")
 
 
 # Main
@@ -214,10 +288,14 @@ if __name__ == '__main__':
     print(f"Loading DH from {yaml_path}...")
     a, d, alpha, theta = _load_dh(yaml_path)
 
-    print("Computing symbolic Jacobian...")
+    print("Computing symbolic geometric Jacobian...")
     J = compute_jacobian(a, d, alpha, theta)
-
-    print("Writing result...")
+    print("Writing geometric Jacobian...")
     write_jacobian(yaml_path, J)
+
+    print("Computing symbolic screw (body) Jacobian at EE frame...")
+    Jb = compute_screw_jacobian(a, d, alpha, theta)
+    print("Writing screw Jacobian...")
+    write_screw_jacobian(yaml_path, Jb)
 
     print("Done.")

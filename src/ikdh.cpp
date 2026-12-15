@@ -6,6 +6,11 @@ namespace IKDH {
 
 // Internal helpers
 
+// Tolerance (degrees) for accepting solutions at the joint limit boundary.
+// Prevents floating-point rounding from rejecting a converged solution that
+// lands at e.g. -180.000000001° when the limit is exactly -180°.
+static constexpr double LIMIT_EPS = 1e-6;
+
 // Wrap angle (degrees) into [lo, hi] by adding/subtracting multiples of 360°.
 // Returns false if the angle cannot be mapped into the interval.
 static bool wrapAngle(double angle, double lo, double hi, double& out)
@@ -20,7 +25,10 @@ static bool wrapAngle(double angle, double lo, double hi, double& out)
     // (e.g. 36° with limits [-360,360] stays 36°, not -324°).
     for (int k : {0, -1, 1}) {
         double a = angle + k * 360.0;
-        if (a >= lo && a <= hi) { out = a; return true; }
+        if (a >= lo - LIMIT_EPS && a <= hi + LIMIT_EPS) {
+            out = std::max(lo, std::min(hi, a));  // clamp onto boundary
+            return true;
+        }
     }
     return false;
 }
@@ -39,7 +47,8 @@ static std::vector<double> allWraps(double angle, double lo, double hi)
     int k_max = static_cast<int>(std::ceil ((hi - angle) / 360.0));
     for (int k = k_min; k <= k_max; ++k) {
         double a = angle + k * 360.0;
-        if (a >= lo && a <= hi) result.push_back(a);
+        if (a >= lo - LIMIT_EPS && a <= hi + LIMIT_EPS)
+            result.push_back(std::max(lo, std::min(hi, a)));
     }
     return result;
 }

@@ -36,8 +36,16 @@ public:
     // Geometric Jacobian at q (degrees). Rows: vx,vy,vz,wx,wy,wz. Columns: joints.
     // Derivatives are with respect to radians, the standard robotics convention.
     Matrix6 jacobian(const JointConfig& q) const;
-    double  jacobianDeterminant(const JointConfig& q) const;
-    double  manipulability(const JointConfig& q) const;  // sqrt(det(J * J^T))
+    double  manipulability(const Matrix6& J) const;  // sqrt(det(J * J^T))
+
+    // Screw Jacobian expressed in frame F: J_F = Ad(T_{0F}^{-1}) * J_s, where T_{0F}
+    // is the pose of frame F in base coordinates. frame_idx in [0,6]: 0 = base frame
+    // (equals J_s with [ω;v] row order), 6 = end-effector frame (body Jacobian).
+    // Row ordering: vx,vy,vz,wx,wy,wz (same as jacobian()).
+    Matrix6 screwJacobian(const JointConfig& q, int frame_idx = 6) const;
+
+    // Screw Jacobian with a custom reference frame (4x4 transform in base coords).
+    Matrix6 screwJacobian(const JointConfig& q, const Transform& T_ref) const;
 
     // Cartesian path from poseA to poseB via inverse-Jacobian steps, n_points
     // waypoints including both ends. Stops early (returning what was found so
